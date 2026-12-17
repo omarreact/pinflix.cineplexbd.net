@@ -8,7 +8,7 @@ type PlaybackSource = { label: string; url: string };
 type PlaybackSession = {
   status: "ready" | "unavailable" | "error";
   message?: string;
-  delivery?: "main-pinflix" | "r2";
+  delivery?: "main-pinflix" | "r2" | "demo";
   sources?: PlaybackSource[];
 };
 type PlaybackPanelProps =
@@ -21,7 +21,7 @@ export function PlaybackPanel(props: PlaybackPanelProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sources, setSources] = useState<PlaybackSource[]>([]);
-  const [delivery, setDelivery] = useState<"main-pinflix" | "r2">("r2");
+  const [delivery, setDelivery] = useState<"main-pinflix" | "r2" | "demo">("r2");
   const [activeUrl, setActiveUrl] = useState<string | null>(null);
   const [switchNotice, setSwitchNotice] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -59,7 +59,7 @@ export function PlaybackPanel(props: PlaybackPanelProps) {
       }
       if (controller.signal.aborted) return;
       setSources(data.sources);
-      setDelivery(data.delivery === "main-pinflix" ? "main-pinflix" : "r2");
+      setDelivery(data.delivery === "main-pinflix" ? "main-pinflix" : data.delivery === "demo" ? "demo" : "r2");
       setActiveUrl(data.sources[0].url);
     } catch (reason) {
       if (controller.signal.aborted) return;
@@ -132,8 +132,17 @@ export function PlaybackPanel(props: PlaybackPanelProps) {
           title={title} onFatalError={onFatalError}/>
         {switchNotice ? <p className="notice" role="status">{switchNotice}</p> : null}
         <p style={{ marginTop: 10, fontSize: 11, color: "var(--muted)" }}>
-          {delivery === "main-pinflix" ? "Playback via main PinFlix CDN" : "Delivered via Cloudflare R2"}
+          {delivery === "main-pinflix"
+            ? "Playback via main PinFlix CDN"
+            : delivery === "demo"
+              ? "Demo mode · public test stream (not the requested title)"
+              : "Delivered via Cloudflare R2"}
         </p>
+        {delivery === "demo" ? (
+          <p className="notice" role="status" style={{ marginTop: 8 }}>
+            Authorized playback was unavailable. This is a public demo video so you can still use the player.
+          </p>
+        ) : null}
         {sources.length > 1 ? <div aria-label="Playback sources" style={{
           display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap",
         }}>
